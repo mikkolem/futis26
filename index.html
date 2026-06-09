@@ -23,14 +23,40 @@
   body { background: var(--darker); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; }
 
   header {
-    background: linear-gradient(135deg, #e63946 0%, #c1121f 40%, #1a1a2e 100%);
-    padding: 28px 24px 20px;
+    background: linear-gradient(160deg, #c1121f 0%, #e63946 35%, #1a1a2e 70%, #0f0f1a 100%);
+    padding: 0;
     text-align: center;
     border-bottom: 3px solid var(--gold);
     position: sticky; top: 0; z-index: 100;
+    overflow: hidden;
   }
-  header h1 { font-size: 2rem; font-weight: 900; letter-spacing: 2px; color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,.5); }
-  header p { color: var(--gold); font-size: .95rem; margin-top: 4px; letter-spacing: 1px; }
+  .header-inner {
+    position: relative; padding: 22px 20px 18px; z-index: 1;
+  }
+  .header-inner::before {
+    content: '⚽'; position: absolute; font-size: 9rem; opacity: .05;
+    left: -20px; top: -20px; line-height: 1;
+  }
+  .header-inner::after {
+    content: '⚽'; position: absolute; font-size: 9rem; opacity: .05;
+    right: -20px; bottom: -30px; line-height: 1;
+  }
+  .header-eyebrow {
+    font-size: .68rem; font-weight: 800; letter-spacing: 4px; color: var(--gold);
+    text-transform: uppercase; margin-bottom: 6px;
+  }
+  header h1 {
+    font-size: 2.4rem; font-weight: 900; letter-spacing: 3px; color: #fff;
+    text-shadow: 0 3px 16px rgba(0,0,0,.6); line-height: 1.1; margin-bottom: 6px;
+  }
+  header h1 span { color: var(--gold); }
+  .header-dates {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.15);
+    border-radius: 20px; padding: 4px 14px; font-size: .78rem; color: rgba(255,255,255,.8);
+    margin-top: 4px;
+  }
+  .header-dates b { color: var(--gold); }
 
 
   .tabs {
@@ -148,19 +174,67 @@
   }
   .legend span { display: flex; align-items: center; gap: 5px; }
 
+  /* Mobiili: kortti-layout */
+  .match-card {
+    display: none;
+    background: var(--card); border-radius: 10px; margin-bottom: 10px;
+    overflow: hidden; border: 1px solid #1e3a5a;
+  }
+  .match-card-header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 7px 12px; background: rgba(76,201,240,.07);
+    font-size: .72rem; color: var(--muted); border-bottom: 1px solid #1a2a3a;
+  }
+  .match-card-header .tv-badge {
+    background: var(--darker); border: 1px solid #2a3a50; border-radius: 6px;
+    padding: 2px 8px; color: #fff; font-weight: 700; font-size: .7rem;
+  }
+  .match-card-body { padding: 12px; }
+  .match-card-teams {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    margin-bottom: 10px;
+  }
+  .match-card-team { font-weight: 800; color: #fff; font-size: .95rem; flex: 1; }
+  .match-card-team.away { text-align: right; }
+  .match-card-vs { color: var(--muted); font-size: .8rem; flex-shrink: 0; }
+  .match-card-bottom {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    flex-wrap: wrap;
+  }
+  .match-card-pred { font-size: .78rem; color: var(--muted); }
+  .match-card-pred b { color: var(--gold); font-family: monospace; font-size: .95rem; }
+  .match-card-note {
+    font-size: .72rem; color: var(--muted); font-style: italic;
+    padding: 6px 12px 8px; border-top: 1px solid #1a2a3a;
+  }
+  .score-box-mobile {
+    width: 44px; height: 44px; text-align: center; font-size: 1.1rem; font-weight: 800;
+    background: var(--darker); border: 2px solid #2a3a50; border-radius: 8px;
+    color: #fff; outline: none; transition: border-color .2s;
+    -moz-appearance: textfield;
+  }
+  .score-box-mobile::-webkit-inner-spin-button, .score-box-mobile::-webkit-outer-spin-button { -webkit-appearance: none; }
+  .score-box-mobile:focus { border-color: var(--gold); }
+
   @media (max-width: 700px) {
-    .fav-cell, .city-cell { display: none; }
-    td, th { padding: 7px 6px; }
-    .score-box { width: 28px; height: 28px; font-size: .9rem; }
-    header h1 { font-size: 1.4rem; }
+    header h1 { font-size: 1.5rem; letter-spacing: 1px; }
+    .header-eyebrow { font-size: .6rem; }
+    table { display: none; }
+    .match-card { display: block; }
+    .tabs { padding: 10px 10px 0; gap: 4px; }
+    .tab { padding: 7px 12px; font-size: .78rem; }
   }
 </style>
 </head>
 <body>
 
 <header>
-  <h1>⚽ FIFA WORLD CUP 2026</h1>
-  <p>MM-kisat – Tulosennusteet &amp; Oikeat tulokset</p>
+  <div class="header-inner">
+    <div class="header-eyebrow">FIFA World Cup · USA · Canada · Mexico</div>
+    <h1>WORLD CUP <span>2026</span></h1>
+    <div class="header-dates">📅 <b>11.6.</b> – <b>19.7.2026</b> &nbsp;·&nbsp; Tulosennusteet</div>
+    <div style="margin-top:8px;font-size:.95rem;font-weight:600;color:rgba(255,255,255,.75);letter-spacing:1.5px;">AI Predicted Results &nbsp;·&nbsp; Claude Sonnet 4.6</div>
+  </div>
 </header>
 
 
@@ -296,11 +370,13 @@ function getStatus(idx) {
 }
 
 function updateRowStatus(idx) {
-  const cell = document.getElementById('status-' + idx);
-  if (!cell) return;
   const s = getStatus(idx);
   const labels = { correct: 'Oikein ✓', partial: 'Merkki oikein', wrong: 'Väärin ✗', pending: '–' };
-  cell.innerHTML = `<span class="status-badge status-${s}">${labels[s]}</span>`;
+  const html = `<span class="status-badge status-${s}">${labels[s]}</span>`;
+  const desk = document.getElementById('status-' + idx);
+  const mob  = document.getElementById('mstatus-' + idx);
+  if (desk) desk.innerHTML = html;
+  if (mob)  mob.innerHTML  = html;
 }
 
 function updateScoreboard() {}
@@ -371,7 +447,39 @@ function buildRound(round) {
         <td colspan="11">💬 ${m.note}</td>
       </tr>`;
     });
-    html += `</tbody></table></div>`;
+    html += `</tbody></table>`;
+
+    // Mobiili kortti-layout
+    groups[g].forEach(m => {
+      const r = savedResults[m.idx] || { home: '', away: '' };
+      html += `
+      <div class="match-card">
+        <div class="match-card-header">
+          <span>${m.date} · ${m.time} (FIN)</span>
+          <span class="tv-badge">${m.tv}</span>
+        </div>
+        <div class="match-card-body">
+          <div class="match-card-teams">
+            <div class="match-card-team">${m.home}</div>
+            <div class="match-card-vs">vs</div>
+            <div class="match-card-team away">${m.away}</div>
+          </div>
+          <div class="match-card-bottom">
+            <div class="match-card-pred">Ennuste: <b>${m.pred}</b></div>
+            <div class="result-input">
+              <input class="score-box-mobile" type="number" min="0" max="99" value="${r.home}"
+                id="mh-${m.idx}" onchange="onInput(${m.idx})" oninput="onInput(${m.idx})">
+              <span class="score-sep" style="margin:0 4px">–</span>
+              <input class="score-box-mobile" type="number" min="0" max="99" value="${r.away}"
+                id="ma-${m.idx}" onchange="onInput(${m.idx})" oninput="onInput(${m.idx})">
+            </div>
+            <div id="mstatus-${m.idx}"></div>
+          </div>
+        </div>
+        <div class="match-card-note">💬 ${m.note}</div>
+      </div>`;
+    });
+    html += `</div>`;
   });
   return html;
 }
@@ -451,8 +559,17 @@ function showMestari(btn) {
 }
 
 function onInput(idx) {
-  const h = document.getElementById('h-' + idx).value;
-  const a = document.getElementById('a-' + idx).value;
+  const hDesk = document.getElementById('h-' + idx);
+  const aDesk = document.getElementById('a-' + idx);
+  const hMob  = document.getElementById('mh-' + idx);
+  const aMob  = document.getElementById('ma-' + idx);
+  const h = (hDesk || hMob).value;
+  const a = (aDesk || aMob).value;
+  // Synkronoi molemmat kentät
+  if (hDesk) hDesk.value = h;
+  if (aDesk) aDesk.value = a;
+  if (hMob)  hMob.value  = h;
+  if (aMob)  aMob.value  = a;
   // Päivitä status heti paikallisesti
   savedResults[idx] = { home: h, away: a };
   updateRowStatus(idx);
