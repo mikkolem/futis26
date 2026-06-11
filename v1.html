@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MM 2026 – Tulosennusteet</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root {
+    --red: #e63946;
+    --gold: #f4a261;
+    --dark: #1a1a2e;
+    --darker: #0f0f1a;
+    --card: #16213e;
+    --card2: #0d2137;
+    --green: #2ec27e;
+    --yellow: #f9c74f;
+    --blue: #4cc9f0;
+    --text: #e0e0e0;
+    --muted: #8899aa;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--darker); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; }
+
+  header {
+    background: linear-gradient(160deg, #c1121f 0%, #e63946 35%, #1a1a2e 70%, #0f0f1a 100%);
+    padding: 0;
+    text-align: center;
+    border-bottom: 3px solid var(--gold);
+    position: sticky; top: 0; z-index: 100;
+    overflow: hidden;
+  }
+  .header-inner {
+    position: relative; padding: 22px 20px 18px; z-index: 1;
+  }
+  .header-inner::before {
+    content: '⚽'; position: absolute; font-size: 9rem; opacity: .05;
+    left: -20px; top: -20px; line-height: 1;
+  }
+  .header-inner::after {
+    content: '⚽'; position: absolute; font-size: 9rem; opacity: .05;
+    right: -20px; bottom: -30px; line-height: 1;
+  }
+  .header-eyebrow {
+    font-size: .68rem; font-weight: 800; letter-spacing: 4px; color: var(--gold);
+    text-transform: uppercase; margin-bottom: 6px;
+  }
+  header h1 {
+    font-size: 2.4rem; font-weight: 900; letter-spacing: 3px; color: #fff;
+    text-shadow: 0 3px 16px rgba(0,0,0,.6); line-height: 1.1; margin-bottom: 6px;
+  }
+  header h1 span { color: var(--gold); }
+  .header-dates {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.15);
+    border-radius: 20px; padding: 4px 14px; font-size: .78rem; color: rgba(255,255,255,.8);
+    margin-top: 4px;
+  }
+  .header-dates b { color: var(--gold); }
+
+
+  .tabs {
+    display: flex; gap: 6px; padding: 14px 16px 0;
+    overflow-x: auto; background: var(--dark);
+    border-bottom: 2px solid #1e2d40;
+  }
+  .tab {
+    padding: 8px 20px; border-radius: 8px 8px 0 0; border: none; cursor: pointer;
+    font-size: .9rem; font-weight: 700; letter-spacing: .5px; white-space: nowrap;
+    background: var(--card2); color: var(--muted); transition: all .2s;
+  }
+  .tab:hover { background: #1e3a5a; color: #fff; }
+  .tab.active { background: var(--red); color: #fff; }
+
+  .content { padding: 18px 12px 60px; max-width: 1100px; margin: 0 auto; }
+
+  .group-section { margin-bottom: 28px; }
+  .group-header {
+    display: flex; align-items: center; gap: 10px; margin-bottom: 10px;
+  }
+  .group-badge {
+    background: var(--gold); color: var(--darker); font-weight: 900;
+    font-size: 1.1rem; padding: 4px 14px; border-radius: 20px; letter-spacing: 1px;
+  }
+  .group-title { font-size: 1.05rem; color: var(--muted); font-weight: 600; }
+
+  table { width: 100%; border-collapse: collapse; background: var(--card); border-radius: 10px; overflow: hidden; }
+  thead { background: linear-gradient(90deg, #1e3a5a, #0d2137); }
+  thead th { padding: 9px 10px; font-size: .75rem; text-transform: uppercase; letter-spacing: .8px; color: var(--blue); font-weight: 700; text-align: left; }
+  tbody tr { border-bottom: 1px solid #1a2a3a; transition: background .15s; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: rgba(76,201,240,.06); }
+  td { padding: 9px 10px; font-size: .88rem; vertical-align: middle; }
+
+  .team-cell { font-weight: 700; color: #fff; }
+  .vs { color: var(--muted); font-size: .8rem; font-weight: 600; margin: 0 5px; }
+  .pred-score { font-weight: 800; color: var(--gold); font-size: 1rem; font-family: monospace; }
+  .city-cell { color: var(--muted); font-size: .8rem; }
+  .date-cell { color: var(--blue); font-size: .8rem; font-weight: 600; white-space: nowrap; }
+  .fav-cell { font-size: .78rem; color: var(--muted); max-width: 180px; font-style: italic; }
+  .note-row td { padding: 2px 10px 8px; font-size: .76rem; color: var(--muted); font-style: italic; border-bottom: 1px solid #1a2a3a; }
+  .note-row:hover { background: rgba(76,201,240,.06); }
+
+  /* Mestari-välilehti */
+  .champion-card { background: var(--card); border: 2px solid var(--gold); border-radius: 14px; padding: 22px 24px; margin-bottom: 24px; display: flex; gap: 18px; align-items: flex-start; }
+  .champion-icon { font-size: 2.2rem; flex-shrink: 0; }
+  .champion-label { font-size: .7rem; text-transform: uppercase; letter-spacing: 2px; color: var(--gold); font-weight: 800; margin-bottom: 6px; }
+  .champion-name { font-size: 2rem; font-weight: 900; color: #fff; margin-bottom: 6px; }
+  .champion-desc { color: var(--muted); font-size: .9rem; line-height: 1.5; }
+
+  .top3 { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 24px; }
+  .top3-card { flex: 1; min-width: 180px; background: var(--card); border-radius: 12px; padding: 18px 16px; text-align: center; border: 2px solid #1e3a5a; position: relative; transition: border-color .2s; }
+  .top3-card.rank1 { border-color: var(--gold); }
+  .top3-badge { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: .9rem; margin: 0 auto 10px; }
+  .rank1 .top3-badge { background: var(--gold); color: var(--darker); }
+  .rank2 .top3-badge { background: #bbb; color: var(--darker); }
+  .rank3 .top3-badge { background: #cd7f32; color: var(--darker); }
+  .top3-name { font-size: 1.15rem; font-weight: 800; color: #fff; margin-bottom: 6px; }
+  .top3-desc { font-size: .78rem; color: var(--muted); margin-bottom: 10px; line-height: 1.4; }
+  .top3-prob { font-size: .8rem; color: var(--gold); font-weight: 700; margin-bottom: 6px; }
+  .prob-bar { height: 5px; background: #1e3a5a; border-radius: 3px; overflow: hidden; }
+  .prob-fill { height: 100%; border-radius: 3px; }
+  .rank1 .prob-fill { background: var(--gold); }
+  .rank2 .prob-fill { background: #aaa; }
+  .rank3 .prob-fill { background: #cd7f32; }
+
+  .rankings-section { background: var(--card); border-radius: 12px; margin-bottom: 24px; overflow: hidden; }
+  .rankings-header { padding: 12px 18px; font-size: .7rem; text-transform: uppercase; letter-spacing: 2px; color: var(--muted); font-weight: 700; border-bottom: 1px solid #1a2a3a; }
+  .rank-row { display: flex; align-items: center; gap: 14px; padding: 13px 18px; border-bottom: 1px solid #1a2a3a; }
+  .rank-row:last-child { border-bottom: none; }
+  .rank-num { font-size: 1rem; font-weight: 800; color: var(--muted); width: 22px; flex-shrink: 0; }
+  .rank-info { flex: 1; }
+  .rank-team { font-weight: 700; color: #fff; font-size: .95rem; }
+  .rank-desc { font-size: .76rem; color: var(--muted); margin-top: 2px; }
+  .rank-pct { font-size: .8rem; color: var(--blue); font-weight: 700; width: 44px; text-align: right; flex-shrink: 0; }
+  .rank-bar-wrap { width: 80px; flex-shrink: 0; }
+  .rank-bar { height: 5px; background: #1e3a5a; border-radius: 3px; overflow: hidden; }
+  .rank-bar-fill { height: 100%; background: var(--blue); border-radius: 3px; }
+
+  .scorer-card { background: var(--card); border-radius: 12px; padding: 22px 24px; display: flex; gap: 18px; align-items: flex-start; }
+  .scorer-avatar { width: 48px; height: 48px; border-radius: 50%; background: #1e3a5a; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: .9rem; color: var(--blue); flex-shrink: 0; }
+  .scorer-label { font-size: .7rem; text-transform: uppercase; letter-spacing: 2px; color: var(--blue); font-weight: 800; margin-bottom: 4px; }
+  .scorer-name { font-size: 1.6rem; font-weight: 900; color: #fff; margin-bottom: 6px; }
+  .scorer-desc { color: var(--muted); font-size: .88rem; line-height: 1.5; margin-bottom: 10px; }
+  .scorer-chip { display: inline-block; background: rgba(76,201,240,.15); color: var(--blue); border: 1px solid var(--blue); border-radius: 20px; padding: 3px 14px; font-size: .78rem; font-weight: 700; }
+
+  .section-title { font-size: .7rem; text-transform: uppercase; letter-spacing: 2px; color: var(--muted); font-weight: 700; margin-bottom: 12px; }
+
+  .result-input {
+    display: flex; align-items: center; gap: 4px;
+  }
+  .score-box {
+    width: 34px; height: 34px; text-align: center; font-size: 1rem; font-weight: 800;
+    background: var(--darker); border: 2px solid #2a3a50; border-radius: 6px;
+    color: #fff; outline: none; transition: border-color .2s;
+    -moz-appearance: textfield;
+  }
+  .score-box::-webkit-inner-spin-button, .score-box::-webkit-outer-spin-button { -webkit-appearance: none; }
+  .score-box:focus { border-color: var(--gold); }
+  .score-sep { color: var(--muted); font-weight: 800; font-size: 1rem; }
+
+  .status-badge {
+    display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: .72rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: .5px; white-space: nowrap;
+  }
+  .status-correct { background: rgba(46,194,126,.2); color: var(--green); border: 1px solid var(--green); }
+  .status-partial { background: rgba(249,199,79,.2); color: var(--yellow); border: 1px solid var(--yellow); }
+  .status-wrong { background: rgba(230,57,70,.2); color: var(--red); border: 1px solid var(--red); }
+  .status-pending { background: rgba(136,153,170,.1); color: var(--muted); border: 1px solid #2a3a50; }
+
+  .legend {
+    display: flex; gap: 12px; flex-wrap: wrap; padding: 10px 0 14px;
+    font-size: .78rem; align-items: center;
+  }
+  .legend span { display: flex; align-items: center; gap: 5px; }
+
+  /* Mobiili: kortti-layout */
+  .match-card {
+    display: none;
+    background: var(--card); border-radius: 10px; margin-bottom: 10px;
+    overflow: hidden; border: 1px solid #1e3a5a;
+  }
+  .match-card-header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 7px 12px; background: rgba(76,201,240,.07);
+    font-size: .72rem; color: var(--muted); border-bottom: 1px solid #1a2a3a;
+  }
+  .match-card-header .tv-badge {
+    background: var(--darker); border: 1px solid #2a3a50; border-radius: 6px;
+    padding: 2px 8px; color: #fff; font-weight: 700; font-size: .7rem;
+  }
+  .match-card-body { padding: 12px; }
+  .match-card-teams {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    margin-bottom: 10px;
+  }
+  .match-card-team { font-weight: 800; color: #fff; font-size: .95rem; flex: 1; }
+  .match-card-team.away { text-align: right; }
+  .match-card-vs { color: var(--muted); font-size: .8rem; flex-shrink: 0; }
+  .match-card-bottom {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    flex-wrap: wrap;
+  }
+  .match-card-pred { font-size: .78rem; color: var(--muted); }
+  .match-card-pred b { color: var(--gold); font-family: monospace; font-size: .95rem; }
+  .match-card-note {
+    font-size: .72rem; color: var(--muted); font-style: italic;
+    padding: 6px 12px 8px; border-top: 1px solid #1a2a3a;
+  }
+  .score-box-mobile {
+    width: 44px; height: 44px; text-align: center; font-size: 1.1rem; font-weight: 800;
+    background: var(--darker); border: 2px solid #2a3a50; border-radius: 8px;
+    color: #fff; outline: none; transition: border-color .2s;
+    -moz-appearance: textfield;
+  }
+  .score-box-mobile::-webkit-inner-spin-button, .score-box-mobile::-webkit-outer-spin-button { -webkit-appearance: none; }
+  .score-box-mobile:focus { border-color: var(--gold); }
+
+  @media (max-width: 700px) {
+    header h1 { font-size: 1.5rem; letter-spacing: 1px; }
+    .header-eyebrow { font-size: .6rem; }
+    table { display: none; }
+    .match-card { display: block; }
+    .tabs { padding: 10px 10px 0; gap: 4px; }
+    .tab { padding: 7px 12px; font-size: .78rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="header-eyebrow">FIFA World Cup · USA · Canada · Mexico</div>
+    <h1>WORLD CUP <span>2026</span></h1>
+    <div class="header-dates">📅 <b>11.6.</b> – <b>19.7.2026</b> &nbsp;·&nbsp; Tulosennusteet</div>
+    <div style="margin-top:8px;font-size:.95rem;font-weight:600;color:rgba(255,255,255,.75);letter-spacing:1.5px;">AI Predicted Results &nbsp;·&nbsp; Claude Sonnet 4.6</div>
+  </div>
+</header>
+
+
+<div class="tabs" id="tabs">
+  <button class="tab active" onclick="showRound(1,this)">Ennusteet kierros-1</button>
+  <button class="tab" onclick="showRound(2,this)">Ennusteet kierros-2</button>
+  <button class="tab" onclick="showRound(3,this)">Ennusteet kierros-3</button>
+  <button class="tab" onclick="showMestari(this)">🏆 Mestari &amp; Maalikuningas</button>
+</div>
+
+<div class="content">
+  <div class="legend">
+    <span><span class="status-badge status-correct">Tulos oikein</span></span>
+    <span><span class="status-badge status-partial">Merkki oikein</span></span>
+    <span><span class="status-badge status-wrong">Väärin</span></span>
+  </div>
+  <div id="round-container"></div>
+</div>
+
+<script>
+const MATCHES = [
+  {date:"To 11.6.",time:"22:00",group:"A",round:1,home:"Meksiko",away:"Etelä-Afrikka",city:"Mexico City",tv:"MTV",pred:"2-0",fav:"Meksiko",note:"Meksiko selvä suosikki kotiedulla"},
+  {date:"Pe 12.6.",time:"05:00",group:"A",round:1,home:"Etelä-Korea",away:"Tšekki",city:"Guadalajara",tv:"MTV",pred:"1-2",fav:"Tšekki",note:"Tšekki tasaisessa ottelussa niukasti parempi"},
+  {date:"Pe 12.6.",time:"22:00",group:"B",round:1,home:"Kanada",away:"Bosnia ja Hertsegovina",city:"Toronto",tv:"YLE/TV2",pred:"2-1",fav:"Kanada",note:"Kanada isäntämaana motivoitunut, niukka voitto"},
+  {date:"La 13.6.",time:"04:00",group:"D",round:1,home:"Yhdysvallat",away:"Paraguay",city:"Los Angeles",tv:"YLE/TV2",pred:"3-1",fav:"Yhdysvallat",note:"USA isäntämaana ylivoimainen"},
+  {date:"La 13.6.",time:"22:00",group:"B",round:1,home:"Qatar",away:"Sveitsi",city:"San Francisco",tv:"MTV",pred:"0-2",fav:"Sveitsi",note:"Sveitsi selvästi parempi"},
+  {date:"Su 14.6.",time:"01:00",group:"C",round:1,home:"Brasilia",away:"Marokko",city:"New York",tv:"MTV",pred:"2-1",fav:"Brasilia",note:"Brasilia suosikki, Marokko pitää"},
+  {date:"Su 14.6.",time:"04:00",group:"C",round:1,home:"Haiti",away:"Skotlanti",city:"Boston",tv:"MTV",pred:"0-3",fav:"Skotlanti",note:"Skotlanti selvästi ylivoimainen"},
+  {date:"Su 14.6.",time:"07:00",group:"D",round:1,home:"Australia",away:"Turkki",city:"Vancouver",tv:"MTV",pred:"1-2",fav:"Turkki",note:"Turkki nousujohteinen, niukka voitto"},
+  {date:"Su 14.6.",time:"20:00",group:"E",round:1,home:"Saksa",away:"Curaçao",city:"Houston",tv:"YLE/TV2",pred:"4-0",fav:"Saksa",note:"Saksa ylivoimainen"},
+  {date:"Su 14.6.",time:"23:00",group:"F",round:1,home:"Alankomaat",away:"Japani",city:"Dallas",tv:"TV2",pred:"2-1",fav:"Alankomaat",note:"Tasainen, Hollanti niukka suosikki"},
+  {date:"Ma 15.6.",time:"02:00",group:"E",round:1,home:"Norsunluurannikko",away:"Ecuador",city:"Philadelphia",tv:"YLE/TV2",pred:"2-1",fav:"Norsunluurannikko",note:"Tasainen, Norsunluurannikko niukasti"},
+  {date:"Ma 15.6.",time:"05:00",group:"F",round:1,home:"Ruotsi",away:"Tunisia",city:"Monterrey",tv:"YLE/TV2",pred:"2-0",fav:"Ruotsi",note:"Ruotsi suosikki"},
+  {date:"Ma 15.6.",time:"19:00",group:"H",round:1,home:"Espanja",away:"Kap Verde",city:"Atlanta",tv:"MTV",pred:"4-0",fav:"Espanja",note:"Espanja ylivoimainen"},
+  {date:"Ma 15.6.",time:"22:00",group:"G",round:1,home:"Belgia",away:"Egypti",city:"Seattle",tv:"MTV",pred:"2-1",fav:"Belgia",note:"Belgia suosikki"},
+  {date:"Ti 16.6.",time:"01:00",group:"H",round:1,home:"Saudi-Arabia",away:"Uruguay",city:"Miami",tv:"MTV",pred:"0-2",fav:"Uruguay",note:"Uruguay selvästi parempi"},
+  {date:"Ti 16.6.",time:"04:00",group:"G",round:1,home:"Iran",away:"Uusi-Seelanti",city:"Los Angeles",tv:"MTV",pred:"2-1",fav:"Iran",note:"Iran niukka suosikki"},
+  {date:"Ti 16.6.",time:"22:00",group:"I",round:1,home:"Ranska",away:"Senegal",city:"New York",tv:"YLE/TV2",pred:"3-1",fav:"Ranska",note:"Ranska selvästi parempi"},
+  {date:"Ke 17.6.",time:"01:00",group:"I",round:1,home:"Irak",away:"Norja",city:"Boston",tv:"YLE/TV2",pred:"0-3",fav:"Norja",note:"Norja Haalandin kanssa ylivoimainen"},
+  {date:"Ke 17.6.",time:"04:00",group:"J",round:1,home:"Argentiina",away:"Algeria",city:"Kansas City",tv:"YLE/TV2",pred:"2-0",fav:"Argentiina",note:"Argentiina suosikki"},
+  {date:"Ke 17.6.",time:"07:00",group:"J",round:1,home:"Itävalta",away:"Jordania",city:"San Francisco",tv:"YLE/TV2",pred:"3-0",fav:"Itävalta",note:"Itävalta selvästi parempi"},
+  {date:"Ke 17.6.",time:"20:00",group:"K",round:1,home:"Portugali",away:"Kongon dem. tasavalta",city:"Houston",tv:"MTV",pred:"3-1",fav:"Portugali",note:"Portugali suosikki"},
+  {date:"Ke 17.6.",time:"23:00",group:"L",round:1,home:"Englanti",away:"Kroatia",city:"Dallas",tv:"MTV",pred:"2-1",fav:"Englanti",note:"Englanti niukka suosikki"},
+  {date:"To 18.6.",time:"02:00",group:"L",round:1,home:"Ghana",away:"Panama",city:"Toronto",tv:"MTV",pred:"2-1",fav:"Ghana",note:"Tasainen, Ghana niukasti"},
+  {date:"To 18.6.",time:"05:00",group:"K",round:1,home:"Uzbekistan",away:"Kolumbia",city:"Mexico City",tv:"MTV",pred:"0-2",fav:"Kolumbia",note:"Kolumbia selvästi parempi"},
+  {date:"To 18.6.",time:"19:00",group:"A",round:2,home:"Tšekki",away:"Etelä-Afrikka",city:"Atlanta",tv:"YLE/TV2",pred:"2-0",fav:"Tšekki",note:"Tšekki voittaa kierros 2:n"},
+  {date:"To 18.6.",time:"22:00",group:"B",round:2,home:"Sveitsi",away:"Bosnia ja Hertsegovina",city:"Los Angeles",tv:"YLE/TV2",pred:"2-0",fav:"Sveitsi",note:"Sveitsi jatkaa voittokulkuaan"},
+  {date:"Pe 19.6.",time:"01:00",group:"B",round:2,home:"Kanada",away:"Qatar",city:"Vancouver",tv:"YLE/TV2",pred:"3-0",fav:"Kanada",note:"Kanada voittaa"},
+  {date:"Pe 19.6.",time:"04:00",group:"A",round:2,home:"Meksiko",away:"Etelä-Korea",city:"Guadalajara",tv:"YLE/TV2",pred:"2-1",fav:"Meksiko",note:"Meksiko niukka suosikki"},
+  {date:"Pe 19.6.",time:"22:00",group:"D",round:2,home:"Yhdysvallat",away:"Australia",city:"Seattle",tv:"MTV",pred:"2-0",fav:"Yhdysvallat",note:"USA jatkaa voittokulkuaan"},
+  {date:"La 20.6.",time:"01:00",group:"C",round:2,home:"Skotlanti",away:"Marokko",city:"Boston",tv:"MTV",pred:"1-2",fav:"Marokko",note:"Tasainen, Marokko niukasti"},
+  {date:"La 20.6.",time:"03:30",group:"C",round:2,home:"Brasilia",away:"Haiti",city:"Philadelphia",tv:"MTV",pred:"4-0",fav:"Brasilia",note:"Brasilia ylivoimainen"},
+  {date:"La 20.6.",time:"06:00",group:"D",round:2,home:"Turkki",away:"Paraguay",city:"San Francisco",tv:"MTV",pred:"2-1",fav:"Turkki",note:"Turkki voittaa"},
+  {date:"La 20.6.",time:"20:00",group:"F",round:2,home:"Alankomaat",away:"Ruotsi",city:"Houston",tv:"TV2",pred:"2-0",fav:"Alankomaat",note:"Hollanti parempi"},
+  {date:"La 20.6.",time:"23:00",group:"E",round:2,home:"Saksa",away:"Norsunluurannikko",city:"Toronto",tv:"TV2",pred:"2-1",fav:"Saksa",note:"Tiukka ottelu, Saksa niukasti"},
+  {date:"Su 21.6.",time:"03:00",group:"E",round:2,home:"Ecuador",away:"Curaçao",city:"Kansas City",tv:"TV2",pred:"3-0",fav:"Ecuador",note:"Ecuador selvästi parempi"},
+  {date:"Su 21.6.",time:"07:00",group:"F",round:2,home:"Tunisia",away:"Japani",city:"Monterrey",tv:"TV2",pred:"0-2",fav:"Japani",note:"Japani selvästi parempi"},
+  {date:"Su 21.6.",time:"19:00",group:"H",round:2,home:"Espanja",away:"Saudi-Arabia",city:"Atlanta",tv:"MTV",pred:"4-1",fav:"Espanja",note:"Espanja ylivoimainen"},
+  {date:"Su 21.6.",time:"22:00",group:"G",round:2,home:"Belgia",away:"Iran",city:"Los Angeles",tv:"MTV",pred:"2-0",fav:"Belgia",note:"Belgia voittaa"},
+  {date:"Ma 22.6.",time:"01:00",group:"H",round:2,home:"Uruguay",away:"Kap Verde",city:"Miami",tv:"MTV",pred:"3-0",fav:"Uruguay",note:"Uruguay suosikki"},
+  {date:"Ma 22.6.",time:"04:00",group:"G",round:2,home:"Uusi-Seelanti",away:"Egypti",city:"Vancouver",tv:"MTV",pred:"1-2",fav:"Egypti",note:"Egypti niukasti"},
+  {date:"Ma 22.6.",time:"20:00",group:"J",round:2,home:"Argentiina",away:"Itävalta",city:"Dallas",tv:"TV2",pred:"2-0",fav:"Argentiina",note:"Argentiina suosikki"},
+  {date:"Ti 23.6.",time:"00:00",group:"I",round:2,home:"Ranska",away:"Irak",city:"Philadelphia",tv:"TV2",pred:"4-0",fav:"Ranska",note:"Ranska ylivoimainen"},
+  {date:"Ti 23.6.",time:"03:00",group:"I",round:2,home:"Norja",away:"Senegal",city:"New York",tv:"TV2",pred:"2-1",fav:"Norja",note:"Norja voittaa"},
+  {date:"Ti 23.6.",time:"06:00",group:"J",round:2,home:"Jordania",away:"Algeria",city:"San Francisco",tv:"TV2",pred:"1-2",fav:"Algeria",note:"Algeria niukasti parempi"},
+  {date:"Ti 23.6.",time:"20:00",group:"K",round:2,home:"Portugali",away:"Uzbekistan",city:"Houston",tv:"MTV",pred:"3-0",fav:"Portugali",note:"Portugali selvästi parempi"},
+  {date:"Ti 23.6.",time:"23:00",group:"L",round:2,home:"Englanti",away:"Ghana",city:"Boston",tv:"MTV",pred:"2-0",fav:"Englanti",note:"Englanti voittaa"},
+  {date:"Ke 24.6.",time:"02:00",group:"L",round:2,home:"Panama",away:"Kroatia",city:"Toronto",tv:"MTV",pred:"0-2",fav:"Kroatia",note:"Kroatia parempi"},
+  {date:"Ke 24.6.",time:"05:00",group:"K",round:2,home:"Kolumbia",away:"Kongon dem. tasavalta",city:"Guadalajara",tv:"MTV",pred:"3-0",fav:"Kolumbia",note:"Kolumbia selvästi parempi"},
+  {date:"Ke 24.6.",time:"22:00",group:"B",round:3,home:"Sveitsi",away:"Kanada",city:"Vancouver",tv:"TV2",pred:"1-0",fav:"Sveitsi",note:"Tasainen, Sveitsi niukasti"},
+  {date:"Ke 24.6.",time:"22:00",group:"B",round:3,home:"Bosnia ja Hertsegovina",away:"Qatar",city:"Seattle",tv:"TV2",pred:"3-1",fav:"Bosnia ja Hertsegovina",note:"Bosnia selvästi parempi"},
+  {date:"To 25.6.",time:"01:00",group:"C",round:3,home:"Skotlanti",away:"Brasilia",city:"Miami",tv:"TV2",pred:"0-3",fav:"Brasilia",note:"Brasilia selvästi parempi"},
+  {date:"To 25.6.",time:"01:00",group:"C",round:3,home:"Marokko",away:"Haiti",city:"Atlanta",tv:"TV2",pred:"4-0",fav:"Marokko",note:"Marokko ylivoimainen"},
+  {date:"To 25.6.",time:"04:00",group:"A",round:3,home:"Tšekki",away:"Meksiko",city:"Mexico City",tv:"TV2",pred:"1-2",fav:"Meksiko",note:"Tasainen, Meksiko niukasti"},
+  {date:"To 25.6.",time:"04:00",group:"A",round:3,home:"Etelä-Afrikka",away:"Etelä-Korea",city:"Monterrey",tv:"TV2",pred:"1-1",fav:"Tasapeli",note:"Tasainen, tasapeli mahdollinen"},
+  {date:"To 25.6.",time:"23:00",group:"E",round:3,home:"Curaçao",away:"Norsunluurannikko",city:"Philadelphia",tv:"MTV",pred:"0-3",fav:"Norsunluurannikko",note:"Norsunluurannikko selvästi parempi"},
+  {date:"To 25.6.",time:"23:00",group:"E",round:3,home:"Ecuador",away:"Saksa",city:"New York",tv:"MTV",pred:"1-3",fav:"Saksa",note:"Saksa parempi"},
+  {date:"Pe 26.6.",time:"02:00",group:"F",round:3,home:"Japani",away:"Ruotsi",city:"Dallas",tv:"MTV",pred:"2-0",fav:"Japani",note:"Japani parempi"},
+  {date:"Pe 26.6.",time:"02:00",group:"F",round:3,home:"Tunisia",away:"Alankomaat",city:"Kansas City",tv:"MTV",pred:"0-2",fav:"Alankomaat",note:"Hollanti voittaa"},
+  {date:"Pe 26.6.",time:"05:00",group:"D",round:3,home:"Turkki",away:"Yhdysvallat",city:"Los Angeles",tv:"MTV",pred:"1-2",fav:"Yhdysvallat",note:"Tasainen, USA niukasti"},
+  {date:"Pe 26.6.",time:"05:00",group:"D",round:3,home:"Paraguay",away:"Australia",city:"San Francisco",tv:"MTV",pred:"1-2",fav:"Australia",note:"Tasainen, Australia niukasti"},
+  {date:"Pe 26.6.",time:"22:00",group:"I",round:3,home:"Norja",away:"Ranska",city:"Boston",tv:"TV2",pred:"2-1",fav:"Norja",note:"Turnauksen yllätysottelu – Norja yllättää!"},
+  {date:"Pe 26.6.",time:"22:00",group:"I",round:3,home:"Senegal",away:"Irak",city:"Toronto",tv:"TV2",pred:"2-0",fav:"Senegal",note:"Senegal voittaa"},
+  {date:"La 27.6.",time:"03:00",group:"H",round:3,home:"Uruguay",away:"Espanja",city:"Guadalajara",tv:"TV2",pred:"1-2",fav:"Espanja",note:"Espanja parempi"},
+  {date:"La 27.6.",time:"03:00",group:"H",round:3,home:"Kap Verde",away:"Saudi-Arabia",city:"Houston",tv:"TV2",pred:"0-1",fav:"Saudi-Arabia",note:"Saudi-Arabia niukasti"},
+  {date:"La 27.6.",time:"06:00",group:"G",round:3,home:"Egypti",away:"Iran",city:"Seattle",tv:"TV2",pred:"2-1",fav:"Egypti",note:"Tasainen, Egypti niukasti"},
+  {date:"La 27.6.",time:"06:00",group:"G",round:3,home:"Uusi-Seelanti",away:"Belgia",city:"Vancouver",tv:"TV2",pred:"0-3",fav:"Belgia",note:"Belgia voittaa"},
+  {date:"Su 28.6.",time:"00:00",group:"L",round:3,home:"Panama",away:"Englanti",city:"New York",tv:"MTV",pred:"0-3",fav:"Englanti",note:"Englanti selvästi parempi"},
+  {date:"Su 28.6.",time:"00:00",group:"L",round:3,home:"Kroatia",away:"Ghana",city:"Philadelphia",tv:"MTV",pred:"2-0",fav:"Kroatia",note:"Kroatia parempi"},
+  {date:"Su 28.6.",time:"02:30",group:"K",round:3,home:"Kolumbia",away:"Portugali",city:"Miami",tv:"MTV",pred:"1-2",fav:"Portugali",note:"Tasainen, Portugali niukasti"},
+  {date:"Su 28.6.",time:"02:30",group:"K",round:3,home:"Kongon dem. tasavalta",away:"Uzbekistan",city:"Atlanta",tv:"MTV",pred:"2-1",fav:"Kongon dem. tasavalta",note:"Kongon dem. tasavalta niukasti"},
+  {date:"Su 28.6.",time:"05:00",group:"J",round:3,home:"Algeria",away:"Itävalta",city:"Kansas City",tv:"MTV",pred:"1-2",fav:"Itävalta",note:"Tasainen, Itävalta niukasti"},
+  {date:"Su 28.6.",time:"05:00",group:"J",round:3,home:"Jordania",away:"Argentiina",city:"Dallas",tv:"MTV",pred:"0-3",fav:"Argentiina",note:"Argentiina selvästi parempi"},
+];
+
+const SUPABASE_URL = 'https://pouwmfwfgzlaszfqmyws.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_oNcjc9-8aP5BILhyxKNaTg_694Ya5hZ';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let savedResults = {};
+const debounceTimers = {};
+
+async function saveResult(idx, home, away) {
+  if (home === '' && away === '') {
+    delete savedResults[idx];
+    await sb.from('results').delete().eq('match_idx', idx);
+  } else {
+    savedResults[idx] = { home, away };
+    await sb.from('results').upsert({ match_idx: idx, home_score: home, away_score: away, updated_at: new Date().toISOString() });
+  }
+  updateScoreboard();
+  updateRowStatus(idx);
+}
+
+async function loadResults() {
+  const { data, error } = await sb.from('results').select('*');
+  if (error) { console.error('Latausvirhe:', error); return; }
+  savedResults = {};
+  data.forEach(r => { savedResults[r.match_idx] = { home: r.home_score, away: r.away_score }; });
+}
+
+function getStatus(idx) {
+  const m = MATCHES[idx];
+  const r = savedResults[idx];
+  if (!r || r.home === '' || r.away === '') return 'pending';
+  const [ph, pa] = m.pred.split('-').map(Number);
+  const rh = parseInt(r.home), ra = parseInt(r.away);
+  if (isNaN(rh) || isNaN(ra)) return 'pending';
+  if (rh === ph && ra === pa) return 'correct';
+  const predDir = ph > pa ? 1 : ph < pa ? -1 : 0;
+  const realDir = rh > ra ? 1 : rh < ra ? -1 : 0;
+  return predDir === realDir ? 'partial' : 'wrong';
+}
+
+function updateRowStatus(idx) {
+  const s = getStatus(idx);
+  const labels = { correct: 'Oikein ✓', partial: 'Merkki oikein', wrong: 'Väärin ✗', pending: '–' };
+  const html = `<span class="status-badge status-${s}">${labels[s]}</span>`;
+  const desk = document.getElementById('status-' + idx);
+  const mob  = document.getElementById('mstatus-' + idx);
+  if (desk) desk.innerHTML = html;
+  if (mob)  mob.innerHTML  = html;
+}
+
+function updateScoreboard() {}
+
+function toUTC(dateStr, timeStr) {
+  const [h, m] = timeStr.split(':').map(Number);
+  let utcH = h - 3;
+  let dayOffset = utcH < 0 ? -1 : 0;
+  if (utcH < 0) utcH += 24;
+  const utcTime = String(utcH).padStart(2,'0') + ':' + String(m).padStart(2,'0');
+  if (dayOffset === 0) return { date: dateStr, time: utcTime };
+  const dayNames = ['Su','Ma','Ti','Ke','To','Pe','La'];
+  const parts = dateStr.split(' ');
+  const [day, month] = parts[1].replace(/\.$/,'').split('.').map(Number);
+  const d = new Date(2026, month - 1, day);
+  d.setDate(d.getDate() - 1);
+  return { date: `${dayNames[d.getDay()]} ${d.getDate()}.${d.getMonth()+1}.`, time: utcTime };
+}
+
+function buildRound(round) {
+  const matches = MATCHES.map((m,i) => ({...m, idx:i})).filter(m => m.round === round);
+  const groups = {};
+  matches.forEach(m => { if (!groups[m.group]) groups[m.group] = []; groups[m.group].push(m); });
+
+  let html = '';
+  Object.keys(groups).sort().forEach(g => {
+    html += `<div class="group-section">
+      <div class="group-header">
+        <span class="group-badge">Lohko ${g}</span>
+        <span class="group-title">Ennusteet kierros-${round}</span>
+      </div>
+      <table>
+        <thead><tr>
+          <th>Pvm (FIN)</th><th>Klo (FIN)</th>
+          <th colspan="3">Ottelu</th>
+          <th>TV</th>
+          <th>Ennuste (AI)</th>
+          <th>Tulos</th>
+          <th>Osuiko AI?</th>
+          <th class="city-cell">Kaupunki</th>
+        </tr></thead>
+        <tbody>`;
+    groups[g].forEach(m => {
+      const r = savedResults[m.idx] || { home: '', away: '' };
+      const utc = toUTC(m.date, m.time);
+      html += `<tr id="row-${m.idx}">
+        <td class="date-cell">${m.date}</td>
+        <td class="date-cell">${m.time}</td>
+        <td class="team-cell">${m.home}</td>
+        <td class="vs">vs</td>
+        <td class="team-cell">${m.away}</td>
+        <td class="city-cell" style="color:#fff;font-weight:700">${m.tv}</td>
+        <td><span class="pred-score">${m.pred}</span></td>
+        <td>
+          <div class="result-input">
+            <input class="score-box" type="number" min="0" max="99" value="${r.home}"
+              id="h-${m.idx}" onchange="onInput(${m.idx})" oninput="onInput(${m.idx})">
+            <span class="score-sep">–</span>
+            <input class="score-box" type="number" min="0" max="99" value="${r.away}"
+              id="a-${m.idx}" onchange="onInput(${m.idx})" oninput="onInput(${m.idx})">
+          </div>
+        </td>
+        <td id="status-${m.idx}"></td>
+        <td class="city-cell fav-cell">${m.city}</td>
+      </tr>
+      <tr class="note-row">
+        <td colspan="10">💬 ${m.note}</td>
+      </tr>`;
+    });
+    html += `</tbody></table>`;
+
+    // Mobiili kortti-layout
+    groups[g].forEach(m => {
+      const r = savedResults[m.idx] || { home: '', away: '' };
+      html += `
+      <div class="match-card">
+        <div class="match-card-header">
+          <span>${m.date} · ${m.time} (FIN)</span>
+          <span class="tv-badge">${m.tv}</span>
+        </div>
+        <div class="match-card-body">
+          <div class="match-card-teams">
+            <div class="match-card-team">${m.home}</div>
+            <div class="match-card-vs">vs</div>
+            <div class="match-card-team away">${m.away}</div>
+          </div>
+          <div class="match-card-bottom">
+            <div class="match-card-pred">Ennuste: <b>${m.pred}</b></div>
+            <div class="result-input">
+              <input class="score-box-mobile" type="number" min="0" max="99" value="${r.home}"
+                id="mh-${m.idx}" onchange="onInput(${m.idx})" oninput="onInput(${m.idx})">
+              <span class="score-sep" style="margin:0 4px">–</span>
+              <input class="score-box-mobile" type="number" min="0" max="99" value="${r.away}"
+                id="ma-${m.idx}" onchange="onInput(${m.idx})" oninput="onInput(${m.idx})">
+            </div>
+            <div id="mstatus-${m.idx}"></div>
+          </div>
+        </div>
+        <div class="match-card-note">💬 ${m.note}</div>
+      </div>`;
+    });
+    html += `</div>`;
+  });
+  return html;
+}
+
+function showMestari(btn) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('round-container').innerHTML = `
+    <div class="champion-card">
+      <div class="champion-icon">🏆</div>
+      <div>
+        <div class="champion-label">Mestari 2026</div>
+        <div class="champion-name">Ranska</div>
+        <div class="champion-desc">Mbappé + Dembélé + Camavinga — nuori ja nälkäinen. Valmennuksellisesti yhtenäinen kokonaisuus, joka kestää turnauspaineen. Finaali vastaan Brasilia tai Argentiina.</div>
+      </div>
+    </div>
+
+    <div class="section-title">TOP 3 SUOSIKIT</div>
+    <div class="top3">
+      <div class="top3-card rank2">
+        <div class="top3-badge">2</div>
+        <div class="top3-name">Brasilia</div>
+        <div class="top3-desc">Pahin haastaja. Vinicius Jr huippuvireessä.</div>
+        <div class="top3-prob">Todennäköisyys ~18 %</div>
+        <div class="prob-bar"><div class="prob-fill" style="width:82%"></div></div>
+      </div>
+      <div class="top3-card rank1">
+        <div class="top3-badge">1</div>
+        <div class="top3-name">Ranska</div>
+        <div class="top3-desc">Turnauksen kokonaisparas joukkue laatu huomioiden.</div>
+        <div class="top3-prob">Todennäköisyys ~22 %</div>
+        <div class="prob-bar"><div class="prob-fill" style="width:100%"></div></div>
+      </div>
+      <div class="top3-card rank3">
+        <div class="top3-badge">3</div>
+        <div class="top3-name">Argentiina</div>
+        <div class="top3-desc">Puolustava mestari. Messi viimeinen turnaus.</div>
+        <div class="top3-prob">Todennäköisyys ~16 %</div>
+        <div class="prob-bar"><div class="prob-fill" style="width:73%"></div></div>
+      </div>
+    </div>
+
+    <div class="section-title">SIJOITUKSET 4–10</div>
+    <div class="rankings-section">
+      <div class="rankings-header">Joukkue — todennäköisyys mestaruuteen</div>
+      ${[
+        {n:4,team:"Espanja",desc:"Nuori ja tekninen — puolivälieriin asti helposti",pct:"~12 %",w:55},
+        {n:5,team:"Englanti",desc:"Vakaa perussuorittaja, Bellingham avainpelaaja",pct:"~9 %",w:41},
+        {n:6,team:"Portugali",desc:"Bernardo Silva & Leão — ei enää Ronaldo-riippuvainen",pct:"~8 %",w:36},
+        {n:7,team:"Saksa",desc:"Kotiyleisön voima jäi pois — silti laadukas",pct:"~7 %",w:32},
+        {n:8,team:"Alankomaat",desc:"Van Dijk & Gakpo — kovaa puolustusta, terävä hyökkäys",pct:"~5 %",w:23},
+        {n:9,team:"Norja",desc:"Haaland — turnauksen suurin yllättäjä. Voi mennä pitkälle.",pct:"~4 %",w:18},
+        {n:10,team:"Uruguay",desc:"Nunez & Valverde — Etelä-Amerikan kolmas voima",pct:"~3 %",w:14},
+      ].map(r => `
+      <div class="rank-row">
+        <div class="rank-num">${r.n}</div>
+        <div class="rank-info">
+          <div class="rank-team">${r.team}</div>
+          <div class="rank-desc">${r.desc}</div>
+        </div>
+        <div class="rank-pct">${r.pct}</div>
+        <div class="rank-bar-wrap"><div class="rank-bar"><div class="rank-bar-fill" style="width:${r.w}%"></div></div></div>
+      </div>`).join('')}
+    </div>
+
+    <div class="section-title">MAALIKUNINGAS</div>
+    <div class="scorer-card">
+      <div class="scorer-avatar">EH</div>
+      <div>
+        <div class="scorer-label">Maalikuningas 2026</div>
+        <div class="scorer-name">Erling Haaland</div>
+        <div class="scorer-desc">Norja. Turnauksen maalintekijä par excellence — jos Norja etenee puolivälieriin, Haaland tekee maaleja joka ottelussa. Mbappé ja Vinicius Jr. kovimmat kilpailijat.</div>
+        <span class="scorer-chip">Ennuste: 7–9 maalia</span>
+      </div>
+    </div>
+  `;
+}
+
+function onInput(idx) {
+  const hDesk = document.getElementById('h-' + idx);
+  const aDesk = document.getElementById('a-' + idx);
+  const hMob  = document.getElementById('mh-' + idx);
+  const aMob  = document.getElementById('ma-' + idx);
+  const h = (hDesk || hMob).value;
+  const a = (aDesk || aMob).value;
+  // Synkronoi molemmat kentät
+  if (hDesk) hDesk.value = h;
+  if (aDesk) aDesk.value = a;
+  if (hMob)  hMob.value  = h;
+  if (aMob)  aMob.value  = a;
+  // Päivitä status heti paikallisesti
+  savedResults[idx] = { home: h, away: a };
+  updateRowStatus(idx);
+  // Tallenna Supabaseen debounssilla (500ms viive)
+  clearTimeout(debounceTimers[idx]);
+  debounceTimers[idx] = setTimeout(() => saveResult(idx, h, a), 500);
+}
+
+let currentRound = 1;
+
+async function showRound(round, btn) {
+  currentRound = round;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  await loadResults();
+  document.getElementById('round-container').innerHTML = buildRound(round);
+  MATCHES.forEach((_, i) => { if (MATCHES[i].round === round) updateRowStatus(i); });
+}
+
+// Init — lataa tulokset Supabasesta ensin
+(async () => {
+  await loadResults();
+  document.getElementById('round-container').innerHTML = buildRound(1);
+  MATCHES.forEach((_, i) => { if (MATCHES[i].round === 1) updateRowStatus(i); });
+})();
+</script>
+</body>
+</html>
