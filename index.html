@@ -18,7 +18,8 @@
   .hdr-divider{width:80px;height:2px;background:linear-gradient(90deg,transparent,var(--gold),transparent);margin:12px auto;}
   .hdr-sub{font-size:.8rem;color:rgba(255,255,255,.45);letter-spacing:2px;text-transform:uppercase;}
   .hdr-countries{font-size:.72rem;color:rgba(244,162,97,.35);letter-spacing:2px;margin-top:8px;text-transform:uppercase;}
-  .tabs{display:flex;gap:5px;padding:12px 14px 0;overflow-x:auto;background:var(--dark);border-bottom:2px solid #1e2d40;}
+  .tabs{display:flex;gap:5px;padding:12px 14px 0;overflow-x:auto;background:var(--dark);border-bottom:2px solid #1e2d40;justify-content:center;}
+  .tab-short{display:none;}
   .tab{padding:8px 16px;border-radius:8px 8px 0 0;border:none;cursor:pointer;font-size:.82rem;font-weight:700;letter-spacing:.4px;white-space:nowrap;background:var(--card2);color:var(--muted);transition:all .2s;}
   .tab:hover{background:#1e3a5a;color:#fff;}
   .tab.active{background:var(--red);color:#fff;}
@@ -144,6 +145,9 @@
     .mob-card{display:block;}
     .dots-expand-row{padding:6px 10px 8px;}
     .scoring-legend{gap:6px;padding:8px 12px;}
+    .tabs{justify-content:flex-start;}
+    .tab-long{display:none;}
+    .tab-short{display:inline;}
   }
   .mob-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;}
   .mob-teams{flex:1;min-width:0;}
@@ -170,11 +174,11 @@
   <div class="hdr-countries">USA &nbsp;·&nbsp; Canada &nbsp;·&nbsp; Mexico</div>
 </header>
 <div class="tabs">
-  <button class="tab active" onclick="showRound(1,this)">Kierros-1</button>
-  <button class="tab" onclick="showRound(2,this)">Kierros-2</button>
-  <button class="tab" onclick="showRound(3,this)">Kierros-3</button>
-  <button class="tab" onclick="showBonusTab(this)">🏆 Mestari &amp; Maalikuningas</button>
-  <button class="tab" onclick="showLeaderboard(this)">📊 Pistetaulukko</button>
+  <button class="tab active" onclick="showRound(1,this)"><span class="tab-long">Kierros-1</span><span class="tab-short">K-1</span></button>
+  <button class="tab" onclick="showRound(2,this)"><span class="tab-long">Kierros-2</span><span class="tab-short">K-2</span></button>
+  <button class="tab" onclick="showRound(3,this)"><span class="tab-long">Kierros-3</span><span class="tab-short">K-3</span></button>
+  <button class="tab" onclick="showBonusTab(this)">🏆 <span class="tab-long">Mestari &amp; Maalikuningas</span><span class="tab-short">Bonus</span></button>
+  <button class="tab" onclick="showLeaderboard(this)">📊 <span class="tab-long">Pistetaulukko</span><span class="tab-short">Pisteet</span></button>
 </div>
 <div class="content" id="main-content"></div>
 <div id="save-indicator" style="position:fixed;bottom:16px;right:16px;padding:7px 16px;border-radius:20px;font-size:.75rem;font-weight:700;display:none;z-index:200;"></div>
@@ -440,6 +444,21 @@ const MATCHES = [
   {idx:71,r:3,g:"J",date:"Su 28.6.",time:"05:00",tv:"MTV",city:"Dallas",home:"Jordania",away:"Argentiina",ai:"0-3",note:"Argentiina selvästi parempi"},
 ];
 
+const FLAGS = {
+  'Meksiko':'🇲🇽','Etelä-Afrikka':'🇿🇦','Etelä-Korea':'🇰🇷','Tšekki':'🇨🇿',
+  'Kanada':'🇨🇦','Bosnia ja Hertsegovina':'🇧🇦','Yhdysvallat':'🇺🇸','Paraguay':'🇵🇾',
+  'Qatar':'🇶🇦','Sveitsi':'🇨🇭','Brasilia':'🇧🇷','Marokko':'🇲🇦','Haiti':'🇭🇹',
+  'Skotlanti':'🏴󠁧󠁢󠁳󠁣󠁴󠁿','Australia':'🇦🇺','Turkki':'🇹🇷','Saksa':'🇩🇪','Curaçao':'🇨🇼',
+  'Alankomaat':'🇳🇱','Japani':'🇯🇵','Norsunluurannikko':'🇨🇮','Ecuador':'🇪🇨',
+  'Ruotsi':'🇸🇪','Tunisia':'🇹🇳','Espanja':'🇪🇸','Kap Verde':'🇨🇻','Belgia':'🇧🇪',
+  'Egypti':'🇪🇬','Saudi-Arabia':'🇸🇦','Uruguay':'🇺🇾','Iran':'🇮🇷','Uusi-Seelanti':'🇳🇿',
+  'Ranska':'🇫🇷','Senegal':'🇸🇳','Irak':'🇮🇶','Norja':'🇳🇴','Argentiina':'🇦🇷',
+  'Algeria':'🇩🇿','Itävalta':'🇦🇹','Jordania':'🇯🇴','Portugali':'🇵🇹',
+  'Kongon dem. tasavalta':'🇨🇩','Englanti':'🏴󠁧󠁢󠁥󠁮󠁧󠁿','Kroatia':'🇭🇷','Ghana':'🇬🇭',
+  'Panama':'🇵🇦','Uzbekistan':'🇺🇿','Kolumbia':'🇨🇴'
+};
+function flag(t){return FLAGS[t]||'🏳️';}
+
 const realResults = {};
 
 function norm(s){return(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').trim();}
@@ -495,9 +514,9 @@ function buildMatchBlock(m){
       <thead><tr><th>Pvm (FIN)</th><th>Klo (FIN)</th><th colspan="3">Ottelu</th><th>TV</th><th>Ennuste (AI)</th><th>Tulos</th><th>Osuiko AI?</th><th class="td-city">Kaupunki</th></tr></thead>
       <tbody>
         <tr>
-          <td class="td-date">${m.date}</td>
+          <td class="td-date">${m.date}<br><span style="font-size:.65rem;color:var(--muted);">Lohko ${m.g}</span></td>
           <td class="td-date">${m.time}</td>
-          <td class="td-team">${m.home}</td><td class="td-vs">vs</td><td class="td-team">${m.away}</td>
+          <td class="td-team">${flag(m.home)} ${m.home}</td><td class="td-vs">vs</td><td class="td-team">${flag(m.away)} ${m.away}</td>
           <td><span class="td-tv">${m.tv}</span></td>
           <td><span class="td-pred">${m.ai.replace('-',' – ')}</span></td>
           <td onclick="event.stopPropagation()"><div style="display:flex;align-items:center;">${buildInputs(m.idx,r)}</div></td>
@@ -511,8 +530,8 @@ function buildMatchBlock(m){
     <div class="mob-card">
       <div class="mob-top">
         <div class="mob-teams">
-          <div class="mob-datetime">${m.date} &nbsp;${m.time} &nbsp;<span class="mob-tv">${m.tv}</span></div>
-          <div class="mob-matchup">${m.home} <span>vs</span> ${m.away}</div>
+          <div class="mob-datetime">${m.date} &nbsp;${m.time} &nbsp;<span class="mob-tv">${m.tv}</span> &nbsp;<span style="font-size:.65rem;color:var(--muted);font-weight:700;">Lohko ${m.g}</span></div>
+          <div class="mob-matchup">${flag(m.home)} ${m.home} <span>vs</span> ${flag(m.away)} ${m.away}</div>
         </div>
         <div class="mob-right">
           <div class="mob-pred">AI: ${m.ai.replace('-',' – ')}</div>
@@ -559,8 +578,6 @@ function onResult(idx){
 
 function buildRoundHTML(round){
   const matches=MATCHES.filter(m=>m.r===round);
-  const groups={};
-  matches.forEach(m=>{if(!groups[m.g])groups[m.g]=[];groups[m.g].push(m);});
   let html=`<div class="scoring-legend">
     <span class="leg-title">Pisteet:</span>
     <span class="leg-item"><span class="leg-badge lb-correct">Tulos oikein</span> = 3 p</span>
@@ -568,11 +585,17 @@ function buildRoundHTML(round){
     <span class="leg-item"><span class="leg-badge lb-wrong">Väärin</span> = 0 p</span>
     <span class="leg-item"><span class="leg-badge lb-bonus">Mestari / Maalikuningas</span> = +5 p</span>
   </div>`;
-  Object.keys(groups).sort().forEach(g=>{
-    html+=`<div class="group-block"><div class="group-hdr"><span class="group-badge">Lohko ${g}</span><span class="group-round">Kierros-${round}</span></div>`;
-    groups[g].forEach(m=>{html+=buildMatchBlock(m);});
-    html+=`</div>`;
+  // Ryhmitellään päivämäärän mukaan
+  let lastDate='';
+  matches.forEach(m=>{
+    if(m.date!==lastDate){
+      if(lastDate!=='')html+=`</div>`;
+      html+=`<div class="group-block"><div class="group-hdr"><span class="group-badge" style="background:var(--blue);color:var(--darker);">${m.date}</span><span class="group-round">Kierros-${round}</span></div>`;
+      lastDate=m.date;
+    }
+    html+=buildMatchBlock(m);
   });
+  if(lastDate!=='')html+=`</div>`;
   return html;
 }
 
