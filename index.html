@@ -135,13 +135,28 @@
   .pw-btns{display:flex;gap:8px;margin-top:16px;}
   .pw-ok{flex:1;background:var(--red);border:none;border-radius:8px;padding:10px;color:#fff;font-weight:800;font-size:.9rem;cursor:pointer;}
   .pw-cancel{background:transparent;border:1px solid #2a3a50;border-radius:8px;padding:10px 16px;color:var(--muted);font-weight:700;font-size:.9rem;cursor:pointer;}
+  /* Mobiilikortti — piilotettu desktopilla */
+  .mob-card{display:none;padding:10px 12px 6px;}
   @media(max-width:700px){
-    table.mt thead,.td-city{display:none;}
-    table.mt td{padding:7px 6px;}
-    .score-box{width:30px;height:30px;font-size:.85rem;}
-    header h1{font-size:1.4rem;}
+    header h1{font-size:1.8rem;}
     .bv-grid{grid-template-columns:1fr 1fr;}
+    table.mt{display:none;}
+    .mob-card{display:block;}
+    .dots-expand-row{padding:6px 10px 8px;}
+    .scoring-legend{gap:6px;padding:8px 12px;}
   }
+  .mob-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;}
+  .mob-teams{flex:1;min-width:0;}
+  .mob-datetime{font-size:.68rem;color:var(--blue);font-weight:700;margin-bottom:3px;}
+  .mob-matchup{font-size:.9rem;font-weight:800;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .mob-matchup span{color:var(--muted);font-weight:400;font-size:.75rem;margin:0 4px;}
+  .mob-right{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex-shrink:0;}
+  .mob-pred{font-family:monospace;font-weight:900;color:var(--gold);font-size:.95rem;}
+  .mob-inputs{display:flex;align-items:center;gap:4px;}
+  .mob-status{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;}
+  .mob-tv{font-size:.68rem;background:var(--darker);border:1px solid #2a3a50;border-radius:4px;padding:1px 6px;color:#fff;font-weight:700;}
+  .score-box{width:36px;height:36px;text-align:center;font-size:.95rem;font-weight:800;background:var(--darker);border:2px solid #2a3a50;border-radius:6px;color:#fff;outline:none;-moz-appearance:textfield;}
+  .score-box::-webkit-inner-spin-button,.score-box::-webkit-outer-spin-button{-webkit-appearance:none;}
 </style>
 </head>
 <body>
@@ -464,11 +479,18 @@ function buildDetailRows(m){
   }).join('');
 }
 
+function buildInputs(idx,r){
+  return `<input class="score-box" type="number" min="0" max="99" value="${r?r.h:''}" placeholder="–" id="rh-${idx}" onfocus="requireAuth('rh-${idx}',()=>{})" oninput="onResult(${idx})">
+          <span class="score-sep">–</span>
+          <input class="score-box" type="number" min="0" max="99" value="${r?r.a:''}" placeholder="–" id="ra-${idx}" onfocus="requireAuth('ra-${idx}',()=>{})" oninput="onResult(${idx})">`;
+}
+
 function buildMatchBlock(m){
   const r=realResults[m.idx];
   const cs=claudeStatus(m);
   return `
   <div class="match-block" id="mb-${m.idx}">
+    <!-- Desktop taulukko -->
     <table class="mt">
       <thead><tr><th>Pvm (FIN)</th><th>Klo (FIN)</th><th colspan="3">Ottelu</th><th>TV</th><th>Ennuste (AI)</th><th>Tulos</th><th>Osuiko AI?</th><th class="td-city">Kaupunki</th></tr></thead>
       <tbody>
@@ -478,19 +500,31 @@ function buildMatchBlock(m){
           <td class="td-team">${m.home}</td><td class="td-vs">vs</td><td class="td-team">${m.away}</td>
           <td><span class="td-tv">${m.tv}</span></td>
           <td><span class="td-pred">${m.ai.replace('-',' – ')}</span></td>
-          <td onclick="event.stopPropagation()">
-            <div style="display:flex;align-items:center;">
-              <input class="score-box" type="number" min="0" max="99" value="${r?r.h:''}" placeholder="–" id="rh-${m.idx}" onfocus="requireAuth('rh-${m.idx}',()=>{})" oninput="onResult(${m.idx})">
-              <span class="score-sep">–</span>
-              <input class="score-box" type="number" min="0" max="99" value="${r?r.a:''}" placeholder="–" id="ra-${m.idx}" onfocus="requireAuth('ra-${m.idx}',()=>{})" oninput="onResult(${m.idx})">
-            </div>
-          </td>
+          <td onclick="event.stopPropagation()"><div style="display:flex;align-items:center;">${buildInputs(m.idx,r)}</div></td>
           <td id="cs-${m.idx}"><span class="status-badge status-${cs}">${statusLabel(cs)}</span></td>
           <td class="td-city">${m.city}</td>
         </tr>
         <tr class="note-row"><td colspan="10">💬 ${m.note}</td></tr>
       </tbody>
     </table>
+    <!-- Mobiilikortti -->
+    <div class="mob-card">
+      <div class="mob-top">
+        <div class="mob-teams">
+          <div class="mob-datetime">${m.date} &nbsp;${m.time} &nbsp;<span class="mob-tv">${m.tv}</span></div>
+          <div class="mob-matchup">${m.home} <span>vs</span> ${m.away}</div>
+        </div>
+        <div class="mob-right">
+          <div class="mob-pred">AI: ${m.ai.replace('-',' – ')}</div>
+          <div class="mob-inputs" onclick="event.stopPropagation()">${buildInputs(m.idx,r)}</div>
+        </div>
+      </div>
+      <div class="mob-status">
+        <span style="font-size:.72rem;color:var(--muted);font-style:italic;">💬 ${m.note}</span>
+        <span id="cs-mob-${m.idx}"><span class="status-badge status-${cs}">${statusLabel(cs)}</span></span>
+      </div>
+    </div>
+    <!-- Dotit ja expand -->
     <div class="dots-expand-row">
       <div class="dots-wrap" id="dots-${m.idx}">${buildDots(m)}</div>
       <button class="expand-btn" id="ebtn-${m.idx}" onclick="toggleDetail(${m.idx})">👥 13 veikkausta <span class="eico">▼</span></button>
@@ -517,7 +551,10 @@ function onResult(idx){
   const m=MATCHES.find(x=>x.idx===idx);
   document.getElementById('dots-'+idx).innerHTML=buildDots(m);
   document.getElementById('dr-'+idx).innerHTML=buildDetailRows(m);
-  document.getElementById('cs-'+idx).innerHTML=`<span class="status-badge status-${claudeStatus(m)}">${statusLabel(claudeStatus(m))}</span>`;
+  const csBadge=`<span class="status-badge status-${claudeStatus(m)}">${statusLabel(claudeStatus(m))}</span>`;
+  document.getElementById('cs-'+idx).innerHTML=csBadge;
+  const csMob=document.getElementById('cs-mob-'+idx);
+  if(csMob)csMob.innerHTML=csBadge;
 }
 
 function buildRoundHTML(round){
