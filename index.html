@@ -204,7 +204,7 @@ async function loadResults(){
   if(error){console.error('Lataus epäonnistui',error);return;}
   data.forEach(row=>{
     const idx=row.match_idx;
-    realResults[idx]={h:row.home_score,a:row.away_score};
+    realResults[idx]={h:parseInt(row.home_score),a:parseInt(row.away_score)};
   });
 }
 
