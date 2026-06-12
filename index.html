@@ -202,7 +202,10 @@ function showSaveStatus(msg,color){
 async function loadResults(){
   const{data,error}=await sb.from('results').select('*');
   if(error){console.error('Lataus epäonnistui',error);return;}
-  data.forEach(row=>{realResults[row.match_idx]={h:row.home_score,a:row.away_score};});
+  data.forEach(row=>{
+    const idx=row.match_idx;
+    realResults[idx]={h:row.home_score,a:row.away_score};
+  });
 }
 
 const saveTimers={};
@@ -567,12 +570,29 @@ function toggleDetail(idx){
   document.getElementById('ebtn-'+idx).classList.toggle('open');
 }
 
+function readVal(id1,id2){
+  const v1=document.getElementById(id1)?.value;
+  const v2=document.getElementById(id2)?.value;
+  return (v1!==undefined&&v1!=='') ? v1 : v2;
+}
+function syncInputs(idx){
+  const dh=document.getElementById('rh-'+idx);
+  const da=document.getElementById('ra-'+idx);
+  const mh=document.getElementById('mob-rh-'+idx);
+  const ma=document.getElementById('mob-ra-'+idx);
+  const r=realResults[idx];
+  if(r){
+    if(dh)dh.value=r.h; if(da)da.value=r.a;
+    if(mh)mh.value=r.h; if(ma)ma.value=r.a;
+  }
+}
 function onResult(idx){
-  const rhEl=document.getElementById('rh-'+idx)||document.getElementById('mob-rh-'+idx);
-  const raEl=document.getElementById('ra-'+idx)||document.getElementById('mob-ra-'+idx);
-  const rh=parseInt(rhEl?.value);
-  const ra=parseInt(raEl?.value);
+  const rhVal=readVal('rh-'+idx,'mob-rh-'+idx);
+  const raVal=readVal('ra-'+idx,'mob-ra-'+idx);
+  const rh=parseInt(rhVal);
+  const ra=parseInt(raVal);
   if(!isNaN(rh)&&!isNaN(ra)){realResults[idx]={h:rh,a:ra};}else{delete realResults[idx];}
+  syncInputs(idx);
   saveResult(idx);
   const m=MATCHES.find(x=>x.idx===idx);
   document.getElementById('dots-'+idx).innerHTML=buildDots(m);
