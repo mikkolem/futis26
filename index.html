@@ -232,7 +232,7 @@ function requireAuth(fieldId, callback){
   const overlay=document.createElement('div');
   overlay.className='pw-overlay';
   overlay.id='pw-overlay';
-  overlay.innerHTML=`<div class="pw-box">
+  overlay.innerHTML=`<div class="pw-box"><div id="pw-box-inner">
     <div class="pw-title">🔒 Kirjoita salasana</div>
     <div class="pw-sub">Vaaditaan tulosten tallentamiseen</div>
     <input class="pw-input" id="pw-input" type="password" placeholder="Salasana" autocomplete="off">
@@ -241,7 +241,7 @@ function requireAuth(fieldId, callback){
       <button class="pw-cancel" onclick="closePwOverlay()">Peruuta</button>
       <button class="pw-ok" onclick="checkPassword()">OK</button>
     </div>
-  </div>`;
+  </div></div>`;
   document.body.appendChild(overlay);
   setTimeout(()=>document.getElementById('pw-input')?.focus(),50);
   overlay.addEventListener('keydown',e=>{if(e.key==='Enter')checkPassword();if(e.key==='Escape')closePwOverlay();});
@@ -252,8 +252,12 @@ function checkPassword(){
   if(val===PASSWORD){
     authed=true;
     sessionStorage.setItem('futis_auth','1');
-    closePwOverlay();
-    if(pendingFocusId)setTimeout(()=>document.getElementById(pendingFocusId)?.focus(),50);
+    const box=document.getElementById('pw-box-inner');
+    if(box){box.innerHTML='<div style="text-align:center;padding:16px 0;"><div style="font-size:1.6rem;margin-bottom:8px;">✅</div><div style="font-weight:800;color:#2ec27e;font-size:1rem;">Kirjautuminen onnistui!</div></div>';}
+    setTimeout(()=>{
+      closePwOverlay();
+      if(pendingFocusId)setTimeout(()=>document.getElementById(pendingFocusId)?.focus(),50);
+    },700);
   } else {
     const inp=document.getElementById('pw-input');
     const err=document.getElementById('pw-error');
@@ -498,10 +502,11 @@ function buildDetailRows(m){
   }).join('');
 }
 
-function buildInputs(idx,r){
-  return `<input class="score-box" type="number" min="0" max="99" value="${r?r.h:''}" placeholder="–" id="rh-${idx}" onfocus="requireAuth('rh-${idx}',()=>{})" oninput="onResult(${idx})">
+function buildInputs(idx,r,prefix=''){
+  const hid=`${prefix}rh-${idx}`, aid=`${prefix}ra-${idx}`;
+  return `<input class="score-box" type="number" min="0" max="99" value="${r?r.h:''}" placeholder="–" id="${hid}" onfocus="requireAuth('${hid}',()=>{})" oninput="onResult(${idx})">
           <span class="score-sep">–</span>
-          <input class="score-box" type="number" min="0" max="99" value="${r?r.a:''}" placeholder="–" id="ra-${idx}" onfocus="requireAuth('ra-${idx}',()=>{})" oninput="onResult(${idx})">`;
+          <input class="score-box" type="number" min="0" max="99" value="${r?r.a:''}" placeholder="–" id="${aid}" onfocus="requireAuth('${aid}',()=>{})" oninput="onResult(${idx})">`;
 }
 
 function buildMatchBlock(m){
@@ -535,7 +540,7 @@ function buildMatchBlock(m){
         </div>
         <div class="mob-right">
           <div class="mob-pred">AI: ${m.ai.replace('-',' – ')}</div>
-          <div class="mob-inputs" onclick="event.stopPropagation()">${buildInputs(m.idx,r)}</div>
+          <div class="mob-inputs" onclick="event.stopPropagation()">${buildInputs(m.idx,r,'mob-')}</div>
         </div>
       </div>
       <div class="mob-status">
@@ -563,8 +568,10 @@ function toggleDetail(idx){
 }
 
 function onResult(idx){
-  const rh=parseInt(document.getElementById('rh-'+idx).value);
-  const ra=parseInt(document.getElementById('ra-'+idx).value);
+  const rhEl=document.getElementById('rh-'+idx)||document.getElementById('mob-rh-'+idx);
+  const raEl=document.getElementById('ra-'+idx)||document.getElementById('mob-ra-'+idx);
+  const rh=parseInt(rhEl?.value);
+  const ra=parseInt(raEl?.value);
   if(!isNaN(rh)&&!isNaN(ra)){realResults[idx]={h:rh,a:ra};}else{delete realResults[idx];}
   saveResult(idx);
   const m=MATCHES.find(x=>x.idx===idx);
