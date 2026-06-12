@@ -507,9 +507,12 @@ function buildDetailRows(m){
 
 function buildInputs(idx,r,prefix=''){
   const hid=`${prefix}rh-${idx}`, aid=`${prefix}ra-${idx}`;
-  return `<input class="score-box" type="number" min="0" max="99" value="${r?r.h:''}" placeholder="–" id="${hid}" onfocus="requireAuth('${hid}',()=>{})" oninput="onResult(${idx})">
+  const mob=prefix==='mob-';
+  const syncH=mob?`var d=document.getElementById('rh-${idx}');if(d)d.value=this.value;`:`var d=document.getElementById('mob-rh-${idx}');if(d)d.value=this.value;`;
+  const syncA=mob?`var d=document.getElementById('ra-${idx}');if(d)d.value=this.value;`:`var d=document.getElementById('mob-ra-${idx}');if(d)d.value=this.value;`;
+  return `<input class="score-box" type="number" min="0" max="99" value="${r?r.h:''}" placeholder="–" id="${hid}" onfocus="requireAuth('${hid}',()=>{})" oninput="${syncH}onResult(${idx})">
           <span class="score-sep">–</span>
-          <input class="score-box" type="number" min="0" max="99" value="${r?r.a:''}" placeholder="–" id="${aid}" onfocus="requireAuth('${aid}',()=>{})" oninput="onResult(${idx})">`;
+          <input class="score-box" type="number" min="0" max="99" value="${r?r.a:''}" placeholder="–" id="${aid}" onfocus="requireAuth('${aid}',()=>{})" oninput="${syncA}onResult(${idx})">`;
 }
 
 function buildMatchBlock(m){
