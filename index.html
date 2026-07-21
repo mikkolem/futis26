@@ -208,6 +208,24 @@ async function loadResults(){
   });
 }
 
+async function loadBonusReal(){
+  const{data,error}=await sb.from('bonus_real').select('*');
+  if(error){console.error('Bonus-lataus epäonnistui',error);return;}
+  data.forEach(row=>{
+    if(row.id==='champion')BONUS_REAL.champion=row.value||'';
+    if(row.id==='scorer')BONUS_REAL.scorer=row.value||'';
+  });
+}
+
+async function saveBonusReal(){
+  const{error}=await sb.from('bonus_real').upsert([
+    {id:'champion',value:BONUS_REAL.champion},
+    {id:'scorer',value:BONUS_REAL.scorer}
+  ],{onConflict:'id'});
+  if(error){showSaveStatus('⚠️ Tallennusvirhe','#e63946');}
+  else{showSaveStatus('✓ Tallennettu','#2ec27e');}
+}
+
 const saveTimers={};
 function saveResult(idx){
   clearTimeout(saveTimers[idx]);
@@ -727,17 +745,19 @@ function showBonusTab(btn){
     <div class="bv-grid">${cards}${aiCard}</div>`;
 }
 
-function setBonusReal(){
+async function setBonusReal(){
   const c=document.getElementById('real-c')?.value.trim();
   const s=document.getElementById('real-s')?.value.trim();
   if(c)BONUS_REAL.champion=c;
   if(s)BONUS_REAL.scorer=s;
+  await saveBonusReal();
   showBonusTab(document.querySelectorAll('.tab')[3]);
 }
 
-function resetBonusReal(){
+async function resetBonusReal(){
   BONUS_REAL.champion='';
   BONUS_REAL.scorer='';
+  await saveBonusReal();
   showBonusTab(document.querySelectorAll('.tab')[3]);
 }
 
@@ -803,6 +823,7 @@ function showLeaderboard(btn){
 
 async function init(){
   await loadResults();
+  await loadBonusReal();
   showRound(1,document.querySelector('.tab.active'));
 }
 init();
